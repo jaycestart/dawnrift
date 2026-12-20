@@ -174,13 +174,13 @@ const MON={
 const MONN={golem:'파수석',toad:'늪두꺼비',wolf:'달그림자 늑대',bird:'칼부리',rock:'바위 쌍둥이',dragon:'용',baron:'심연의 군주'};
 function spawnCamp(C){
   if(C.k==='dragon'||C.k==='baron'){const b=C.k==='baron',m=S.t/60,u=mkUnit({kind:'monster',mk:C.k,epic:true,el:b?'baron':S.nextEl,team:2,x:C.x,z:C.z,r:b?1.9:1.6,camp:C,hx:C.x,hz:C.z,face:C.face,csv:4,gv:b?200:100,xpv:b?500:250,mtype:'m',hy:2.2,
-      base:b?{ad:230+m*6,hp:8200+m*130,rg:6.5,as:.5,ar:95,mr:60,ms:0,rgd:1,psp:12,pv:'acid'}:{ad:92+m*5,hp:3000+m*190,rg:4.8,as:.5,ar:25,mr:25,ms:0,rgd:1,psp:13,pv:'dfire'}});calc(u);u.hp=u.mhp;C.alive=[u];ev({k:'epicUp',u});return}
+      base:b?{ad:200+m*6,hp:8200+m*130,rg:6.5,as:.5,ar:95,mr:60,ms:0,rgd:1,psp:12,pv:'acid'}:{ad:78+m*4,hp:2900+m*190,rg:4.8,as:.5,ar:25,mr:25,ms:0,rgd:1,psp:13,pv:'dfire'}});calc(u);u.hp=u.mhp;C.alive=[u];ev({k:'epicUp',u});return}
   const D=MON[C.k],lv=1+Math.min(15,S.t/75);C.alive=D.l.map((m,i)=>{const a=i?(i/(D.l.length-1)-.5)*TAU*.6+C.face:0,r=i?1.6:0,u=mkUnit({kind:'monster',mk:m.mk,big:m.big,el:m.el,buffk:m.bf,team:2,x:C.x+Math.sin(a)*r,z:C.z+Math.cos(a)*r,r:m.r,camp:C,face:C.face,gv:m.g*(1+lv*.02),xpv:m.xp*(1+lv*.07),csv:i?1:2,mtype:m.m||'p',hy:.8,
-    base:{ad:m.ad*(1+lv*.075),hp:m.hp*(1+lv*.085),rg:m.rg,as:m.as,ar:20,mr:20,ms:3.6,rgd:m.rg>2?1:0,psp:12,pv:m.mk==='toad'?'spit':'feather'}});u.hx=u.x;u.hz=u.z;calc(u);u.hp=u.mhp;return u})}
+    base:{ad:m.ad*(1+lv*.075),hp:m.hp*(1+lv*.085),rg:m.rg,as:m.as,ar:20,mr:20,ms:4.3,rgd:m.rg>2?1:0,psp:12,pv:m.mk==='toad'?'spit':'feather'}});u.hx=u.x;u.hz=u.z;calc(u);u.hp=u.mhp;return u})}
 function wake(t,c){for(const m of t.camp.alive){m.awake=true;if(c&&c.kind==='champ'&&(!m.tg||m===t&&rng()<.2))m.tg=c}}
 const aoe2=(x,z,r,fn)=>{for(const u of S.champs)if(u.alive&&hyp(u.x-x,u.z-z)<r+u.r)fn(u)};
 function tickMonster(u,dt){if(tickMob(u,dt))return;
-  const C=u.camp,dh=hyp(u.x-u.hx,u.z-u.hz),lim=u.epic?10:7.5,rt=cc(u,'root');
+  const C=u.camp,dh=hyp(u.x-u.hx,u.z-u.hz),lim=u.epic?10:9,rt=cc(u,'root');
   if(u.awake){const bad=t=>!t||!t.alive||hasB(t,'stealth')||t.stasis>0||hyp(t.x-C.x,t.z-C.z)>lim;if(bad(u.tg)){u.tg=null;let bs=1e9;for(const c of S.champs)if(!bad(c)){const d=dist(c,u);if(d<bs){bs=d;u.tg=c}}if(!u.tg)for(const m of C.alive){m.awake=false;m.tg=null}}}
   if(!u.awake){u.hp=Math.min(u.mhp,u.hp+u.mhp*.12*dt);if(dh>.3&&u.base.ms&&!rt){const s=Math.min(dh,u.base.ms*1.5*dt);u.x+=(u.hx-u.x)/dh*s;u.z+=(u.hz-u.z)/dh*s;u.mv=true;u.face=Math.atan2(u.hx-u.x,u.hz-u.z)}else u.face+=angDiff(u.face,C.face)*dt*3;return}
   const t=u.tg;

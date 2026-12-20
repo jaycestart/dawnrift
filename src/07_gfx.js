@@ -6,9 +6,9 @@ const hexL=h=>new THREE.Color(h); // sRGB 16진 → 선형
 const renderer=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.autoClear=false;renderer.debug.checkShaderErrors=false;renderer.info.autoReset=false;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,1.6,2,120);
-const sun=new THREE.DirectionalLight(0xfff0d4,2.8),hemi=new THREE.HemisphereLight(0xbcd2ff,0x4a5a3a,1.15);scene.add(sun,sun.target,hemi);
+const sun=new THREE.DirectionalLight(0xffe6bd,4.3),hemi=new THREE.HemisphereLight(0xb4c8ff,0x6a6448,1.45);scene.add(sun,sun.target,hemi);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;{const c=sun.shadow.camera;c.left=-21;c.right=21;c.top=19;c.bottom=-19;c.near=5;c.far=80}
-const SUND=new V3(-.52,.8,.34).normalize();
+const SUND=new V3(-.52,.70,.34).normalize();
 // ---- 공용 유니폼 ----
 const fogArr=new Uint8Array(MS*MS*4),fogTex=new THREE.DataTexture(fogArr,MS,MS);fogTex.magFilter=fogTex.minFilter=THREE.LinearFilter;
 const U={uFog:{value:fogTex},uTime:{value:0},uNoise:{value:null},uSplat:{value:null},uSplat2:{value:null},uSun:{value:SUND},uFogOn:{value:1},uHaze:{value:new THREE.Vector4(.36,.23,.27,0)}};
@@ -95,7 +95,7 @@ void RE_Fl(const in IncidentLight dl,const in vec3 p,const in vec3 n,const in ve
  {vec3 r=reflect(-v,n);float ry=dot(r,up),e=smoothstep(-.25,.1,ry)*.55+smoothstep(.25,.95,ry)*.75+.28;float sp=pow(max(0.,dot(r,L)),18.);c=mix(c,A*(e*vec3(1.02,1.02,1.06)+.12)*mix(.75,1.06,k)+mix(A,vec3(1.),.45)*sp*.85,mt);}
  float rm=smoothstep(.45,1.,1.-nv);rm*=rm;c+=(uRim*.75+A*.25)*rm*(.25+.75*smoothstep(-.4,.7,uy))*(1.-sk*.45);
  c+=A*vE;c+=A*gFl*.32;outgoingLight=mix(c,uTint.rgb,uTint.a);}
-#include <opaque_fragment>`).replace('void main() {','const vec3 uSunD=vec3(-.530,.767,.361);\nvoid main() {').replace('#include <fog_fragment>','')};
+#include <opaque_fragment>`).replace('void main() {','const vec3 uSunD=vec3(-.556,.748,.363);\nvoid main() {').replace('#include <fog_fragment>','')};
   m.customProgramCacheKey=()=>'toon';return m};
 // 조각해 둔 모델 풀기
 const artHas=k=>!!ART.ix[k+'.0'],ARTC={};
@@ -108,11 +108,12 @@ const fsq=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),fscene=new THREE.Scene(),
 const fsm=(f,u)=>new THREE.ShaderMaterial({vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:f,uniforms:u,depthTest:false,depthWrite:false});
 const mBright=fsm(`varying vec2 v;uniform sampler2D t;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(i%2==0?-1.:1.,i<2?-1.:1.)*px;vec3 s=min(texture2D(t,v+o).rgb,vec3(12.));c+=s;}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.5,3.2,l),1.);}`,{t:{value:null},px:{value:new THREE.Vector2}});
 const mBlur=fsm(`varying vec2 v;uniform sampler2D t;uniform vec2 d;void main(){vec3 c=texture2D(t,v).rgb*.227;c+=(texture2D(t,v+d*1.385).rgb+texture2D(t,v-d*1.385).rgb)*.316;c+=(texture2D(t,v+d*3.23).rgb+texture2D(t,v-d*3.23).rgb)*.0703;gl_FragColor=vec4(c,1.);}`,{t:{value:null},d:{value:new THREE.Vector2}});
-const mFinal=fsm(`varying vec2 v;uniform sampler2D t,b1,b2;uniform float bloom,dead,hurt,asp,menu;uniform vec2 px;
-vec3 aces(vec3 x){vec3 y=max(x-.55,0.);return min(x,.55)+.45*(1.-exp(-y/.45));}
-void main(){vec3 c0=texture2D(t,v).rgb;vec3 c=c0+(texture2D(b1,v).rgb*.55+texture2D(b2,v).rgb*.75)*bloom;c=aces(c);
- vec2 q=(v-.5)*vec2(asp,1.);float vg=1.-smoothstep(.45,1.15,length(q))*.42;c*=vg;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.1-dead*.95);c=mix(c,c*vec3(1.04,1.,.95),.5);if(menu>.01){float l=dot(c,vec3(.3,.59,.11));vec3 q2=mix(c*vec3(.92,.96,1.10),c*vec3(1.03,1.0,.97),smoothstep(.12,.6,l));c=mix(c,q2,menu);c*=1.-menu*.35*smoothstep(.35,1.,length(q*vec2(.8,1.1)));}
- c=mix(c,vec3(.55,.02,.02),hurt*smoothstep(.55,1.05,length(q))*.5);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.10);gl_FragColor=vec4(c,1.);}`,{t:{value:null},b1:{value:null},b2:{value:null},bloom:{value:1},dead:{value:0},hurt:{value:0},asp:{value:1.6},menu:{value:0},px:{value:new THREE.Vector2}});
+const mFinal=fsm(`varying vec2 v;uniform sampler2D t,b1,b2;uniform float bloom,dead,hurt,asp,menu;uniform vec2 px;uniform vec4 sw[3];
+vec3 tn(vec3 x){vec3 y=max(x-.55,0.);return min(x,.55)+.45*(1.-exp(-y/.45));}
+vec3 aces(vec3 x){float m=max(x.r,max(x.g,x.b));vec3 h=x*(tn(vec3(m)).r/max(m,1e-4));return mix(tn(x),h,.55*smoothstep(.5,1.2,m)*(1.-.6*smoothstep(2.2,6.,m)));}
+void main(){vec2 V=v;for(int i=0;i<3;i++)if(sw[i].w>0.){vec2 d=(v-sw[i].xy)*vec2(asp,1.);float r=length(d),w=.045+sw[i].z*.18;float k=1.-smoothstep(0.,w,abs(r-sw[i].z));V-=d/max(r,.001)/vec2(asp,1.)*k*k*sw[i].w;}vec3 c0=texture2D(t,V).rgb;vec3 c=c0+(texture2D(b1,v).rgb*.55+texture2D(b2,v).rgb*.75)*bloom;c=aces(c);
+ vec2 q=(v-.5)*vec2(asp,1.);float vg=1.-smoothstep(.45,1.15,length(q))*.42;c*=vg;float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.14-dead*.99);c=mix(c,c*vec3(1.04,1.,.95),.5);if(menu>.01){float l=dot(c,vec3(.3,.59,.11));vec3 q2=mix(c*vec3(.92,.96,1.10),c*vec3(1.03,1.0,.97),smoothstep(.12,.6,l));c=mix(c,q2,menu);c*=1.-menu*.35*smoothstep(.35,1.,length(q*vec2(.8,1.1)));}
+ c=mix(c,vec3(.55,.02,.02),hurt*smoothstep(.55,1.05,length(q))*.5);c=pow(c,vec3(1./2.2));c=mix(c,c*c*(3.-2.*c),.20);gl_FragColor=vec4(c,1.);}`,{t:{value:null},b1:{value:null},b2:{value:null},bloom:{value:1},dead:{value:0},hurt:{value:0},asp:{value:1.6},menu:{value:0},px:{value:new THREE.Vector2},sw:{value:[0,1,2].map(()=>new THREE.Vector4)}});
 function pass(m,rt){fsq.material=m;renderer.setRenderTarget(rt);renderer.render(fscene,fcam)}
 function resizeGfx(){const W=innerWidth,H=innerHeight,dpr=Math.min(devicePixelRatio||1,2);renderer.setPixelRatio(Math.min(dpr,OPT.q===2?2:OPT.q===1?1.5:1.25));renderer.setSize(W,H,false);const k=Math.min(dpr,OPT.q===2?1.6:OPT.q===1?1.25:.9)*PP.scale;const w=Math.max(320,W*k|0),h=Math.max(200,H*k|0);cam.aspect=W/H;cam.updateProjectionMatrix();
   if(PP.w===w&&PP.h===h&&PP.q===OPT.q)return;for(const r of['rt','a','b','c','d'])PP[r]&&PP[r].dispose();PP.w=w;PP.h=h;PP.q=OPT.q;const T={type:THREE.HalfFloatType,depthBuffer:false};PP.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,samples:OPT.q?4:0});

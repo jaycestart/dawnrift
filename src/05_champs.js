@@ -35,7 +35,7 @@ ragna:{n:'라그나',title:'피의 쌍도끼',role:'top',cls:'전사',diff:2,rad
  ab:[
  {n:'연속 베기',ty:'dir',rg:2.8,w:1.2,cd:[12,11,10,9,8],stages:3,win:4,gap:.4,mob:1,v:{dmg:V([30,52,74,96,118],AD(.55))},
   d:'세 번까지 다시 쓸 수 있습니다. 짧게 파고들며 앞쪽 적에게 {dmg}의 물리 피해를 주고, 세 번째에는 적을 0.7초 동안 띄웁니다.',ic:['slash','#ff8a6a','#4d0f10'],ai:{t:'dmg',eng:1,farm:1,close:1},
-  f(u,l,a,v){const n=a.n;dashTo(u,u.x+a.dx*2.7,u.z+a.dz*2.7,17,{end:x=>{fx('slash',{u:x,dir:a.dir,r:2.6,c:n===2?'#ffd06a':'#ff6a5a',n});cone(x,a.dir,2.4,1.2,t=>{dmg(x,t,v.dmg*(n===2?1.35:1),'p',SA);if(n===2)up(x,t,.7)})}})}},
+  f(u,l,a,v){const n=a.n;dashTo(u,u.x+a.dx*2.7,u.z+a.dz*2.7,17,{end:x=>{fx('slash',{u:x,dir:a.dir,r:2.6,c:n===2?'#ffd06a':'#ff6a5a',i:n});cone(x,a.dir,2.4,1.2,t=>{dmg(x,t,v.dmg*(n===2?1.35:1),'p',SA);if(n===2)up(x,t,.7)})}})}},
  {n:'도끼 투척',ty:'dir',rg:9,w:.55,cd:[10,9.5,9,8.5,8],ct:.2,v:{dmg:V([65,105,145,185,225],AD(.6))},
   d:'도끼를 던져 닿는 모든 적에게 {dmg}의 물리 피해를 주고 1.5초 동안 40% 느리게 합니다.',ic:['axe','#ffb08a','#4b160c'],ai:{t:'dmg',farm:1},
   f(u,l,a,v){proj(u,{dx:a.dx,dz:a.dz,range:9,w:.55,sp:17,pierce:1,vis:'axe',hitF:t=>{dmg(u,t,v.dmg,'p',SA);slow(u,t,.4,1.5)}})}},
@@ -84,7 +84,7 @@ urgan:{n:'우르간',title:'숲의 거수',role:'jug',cls:'탱커',diff:1,rad:[5
   f(u,l,a,v){dashTo(u,u.x+a.dx*7.5,u.z+a.dz*7.5,14,{w:1.1,unst:1,hitF:t=>{dmg(u,t,v.dmg,'m',SA);fx('impact',{x:t.x,z:t.z,c:'#c8e07a'});if(t.kind==='champ'){push(u,t,a.dx,a.dz,2.6,.8);return'stop'}}})}},
  {n:'대지의 포효',ty:'self',r:5.8,cd:[115,100,85],co:[100],ct:.5,unst:1,v:{dmg:V([170,280,390],u=>u.st.ap*.6+u.mhp*.05)},
   d:'0.5초 뒤 거대한 포효로 주변 넓은 범위의 적에게 {dmg}의 마법 피해를 주고 1.2초 동안 띄운 뒤 느리게 합니다.',ic:['roar','#b6ff7a','#12330d'],ai:{t:'self',r:4.8,ult:1,min:2,cc:1},
-  f(u,l,a,v){fx('roar',{x:u.x,z:u.z,r:5.8,c:'#b0ff78'});aoe(u,u.x,u.z,5.8,t=>{dmg(u,t,v.dmg,'m',SA);up(u,t,1.2);slow(u,t,.4,2.4,'roar')})}}]},
+  f(u,l,a,v){fx('roar',{x:u.x,z:u.z,r:5.8,c:'#b8d860'});aoe(u,u.x,u.z,5.8,t=>{dmg(u,t,v.dmg,'m',SA);up(u,t,1.2);slow(u,t,.4,2.4,'roar')})}}]},
 // ────────── 미드 ──────────
 igna:{n:'이그나',title:'잿불의 마도사',role:'mid',cls:'마법사',diff:2,rad:[10,2,6,3,1],col:['#ff7a2a','#ffd24a'],
  lore:'금지된 불꽃을 품은 마도사. 세상이 재가 되기 전에 왕을 멈추려 한다.',

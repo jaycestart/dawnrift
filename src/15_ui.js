@@ -21,7 +21,7 @@ const SHOP={on:false,cat:'rec',pick:null,
   init(){const e=$('#shop');e.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;if(d.x)this.show(false);else if(d.c){this.cat=d.c;this.draw()}else if(d.i){this.pick=d.i;this.own=null;this.draw()}else if(d.b)this.buy(d.b);else if(d.s!==undefined){this.own=+d.s;if(ME.items[this.own])this.pick=ME.items[this.own].id;this.draw()}else if(d.sell){if(!sell(ME,this.own))HUDS.err('기지 안에서만 팔 수 있어요');else{SND.P.gold();this.own=null}this.draw()}else if(d.undo){undoBuy(ME);this.draw()}else if(d.q)this.quick()};
     e.ondblclick=ev=>{const b=ev.target.closest('[data-i]');if(b)this.buy(b.dataset.i)};e.oncontextmenu=ev=>{ev.preventDefault();const b=ev.target.closest('[data-i]');if(b)this.buy(b.dataset.i);const s=ev.target.closest('[data-s]');if(s&&ME.items[+s.dataset.s]){if(!sell(ME,+s.dataset.s))HUDS.err('기지 안에서만 팔 수 있어요');this.draw()}}}};
 // ---- 메뉴 ----
-const DIFN=[['쉬움','봇이 느리게 반응하고 무리하지 않아요'],['보통','스킬을 피하고 합을 맞춰 싸워요'],['어려움','빠르게 반응하고 빈틈을 노려요']];
+const DIFN=[['쉬움','봇이 느리게 반응하고, 나는 피해를 30% 더 주고 30% 덜 받아요'],['보통','봇이 스킬을 피하고 합을 맞춰요. 나는 피해를 12% 더 주고 덜 받아요'],['어려움','봇이 빠르게 반응하고 빈틈을 노려요. 나에게 주는 보정이 없어요']];
 const PREF=Object.assign({ch:'erin',diff:1,sum:null},JSON.parse(localStorage.getItem('dawnrift-pref')||'{}'));if(!CH[PREF.ch])PREF.ch='erin';
 const REC=JSON.parse(localStorage.getItem('dawnrift-rec')||'[]');
 const UI={mode:'load',paused:false,ally:{},

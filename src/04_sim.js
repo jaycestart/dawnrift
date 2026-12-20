@@ -85,6 +85,7 @@ function dmg(c,t,v,ty,o={}){
   if(ty==='p'){let a=t.st.ar;if(a>0)a=Math.max(0,a*(1-(cs.apen||0))-(cs.leth||0));v*=a>=0?100/(100+a):2-100/(100-a)}
   else if(ty==='m'){let m=t.st.mr;if(m>0)m=Math.max(0,m*(1-(cs.mpp||0))-(cs.mpf||0));v*=m>=0?100/(100+m):2-100/(100-m)}
   if(c)v*=cs.dd??1;if(ty!=='t'||tch)v*=t.st.dr??1;if(o.basic&&t.it&&t.it.b_ar)v*=.9;
+  if(c&&c.human)v*=HUP[S.diff]??1;if(t.human)v*=HDN[S.diff]??1;
   if(tch)for(const a of S.champs)if(a!==t&&a.alive&&a.team===t.team&&a.it.vow&&dist(a,t)<8){v*=.92;break}
   if(cch){
     if(t.kind==='monster'&&c.it.jung){v*=1.3;heal(c,c,Math.min(v*.12,14),1)}

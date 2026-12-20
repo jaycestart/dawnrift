@@ -8,14 +8,18 @@ function groundY(x,z){const fx=clamp(x/NC,0,NN-.001),fz=clamp(z/NC,0,NN-.001),i=
 const unitY=(x,z)=>Math.min(groundY(x,z),.25);
 const WMC={};
 // 구운 배경 도형과 재질 (leaf: 잎만 물들이고 바람에 흔들린다)
+const artTex=(()=>{const C={};return k=>C[k]||(C[k]=(()=>{const t=new THREE.Texture(ART.im[k]);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;t.needsUpdate=true;return{value:t}})())})();
 function envArt(k,o={}){const id=k+(o.leaf?'L':'');if(WMC[id])return WMC[id];const d=artGeo(k),g=d.geo;g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');if(d.lod){g.userData.lod=d.lod;g.setDrawRange(0,d.lod[0])}
-  const m=wm(new THREE.MeshStandardMaterial({envMapIntensity:o.leaf?.35:.6}),{part:2,key:'env'+(o.leaf?'L':''),own:{uTex:{value:d.tex}},vert:o.leaf?`{float k=max(0.,transformed.y-.5);
+  const clf=/cliff/.test(k);const m=wm(clf?new THREE.MeshLambertMaterial({}):new THREE.MeshStandardMaterial({envMapIntensity:o.leaf?.3:.42}),{part:2,key:'env'+(o.leaf?'L':clf?'C':''),own:{uTex:{value:d.tex},...(clf?{uTG:artTex('ggrass'),uTR:artTex('grock')}:{})},fdecl:clf?'uniform sampler2D uTG,uTR;':'',vert:o.leaf?`{float k=max(0.,transformed.y-.5);
 #ifdef USE_INSTANCING
 float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.5;
 #else
 float ph=0.;
 #endif
-transformed.x+=sin(uTime*1.1+ph)*.03*k;transformed.z+=cos(uTime*.9+ph)*.022*k;}`:'',frag:f=>o.leaf?f.replace('diffuseColor.rgb=q*q*1.6;',`float lf=step(.9,vM.y),lv=dot(normalize(vNormal),normalize(vViewPosition)),ln=texture2D(uNoise,vB.xy*.55+vB.z*.31).b*.5+texture2D(uNoise,vB.zy*.9+vB.x*.23).b*.5;if(lf*(.46-abs(lv))>ln*.62)discard;
+transformed.x+=sin(uTime*1.1+ph)*.03*k;transformed.z+=cos(uTime*.9+ph)*.022*k;}`:'',frag:f=>clf?f.replace('diffuseColor.rgb=q*q*1.6;}',`vec3 a=q*q*1.6;float gk=smoothstep(.02,.10,a.g-max(a.r,a.b)*1.02);vec2 w=vWP.xz;float side=smoothstep(-7.,7.,w.x-w.y);
+ vec3 t1=texture2D(uTG,w/5.2).rgb;float gv=smoothstep(.08,.9,t1.r),lg=dot(a,vec3(.3,.6,.1)),n0=texture2D(uNoise,w/17.).r;vec3 G=mix(mix(vec3(.075,.190,.050),vec3(.215,.400,.085),gv),mix(vec3(.200,.140,.040),vec3(.450,.320,.085),gv),side);G=mix(G,G*vec3(1.35,1.10,.70),smoothstep(.50,.66,n0));G*=.55+lg*1.9;
+ vec2 ru=vec2((w.x+w.y)*.5+(w.x-w.y)*.35,vWP.y)/3.4;vec3 rt=texture2D(uTR,ru).rgb;float str=texture2D(uNoise,vec2(ru.x*.25,vWP.y*.34)).g;vec3 R=a*(.45+1.15*dot(rt,vec3(.4)))*mix(vec3(.80,.86,.98),vec3(1.10,1.02,.90),smoothstep(.35,.65,str));R*=mix(.58,1.,smoothstep(-.1,1.3,vWP.y));R=mix(R,vec3(.10,.17,.06)*(.6+gv),smoothstep(.60,.75,str*.6+n0*.5)*.55);
+ diffuseColor.rgb=mix(R*1.2,G*1.42,gk);}`):o.leaf?f.replace('diffuseColor.rgb=q*q*1.6;',`float lf=step(.9,vM.y),lv=dot(normalize(vNormal),normalize(vViewPosition)),ln=texture2D(uNoise,vB.xy*.55+vB.z*.31).b*.5+texture2D(uNoise,vB.zy*.9+vB.x*.23).b*.5;if(lf*(.46-abs(lv))>ln*.62)discard;
 diffuseColor.rgb=q*q*1.18*mix(1.,.62+.76*ln,lf);
 #ifdef USE_COLOR
 diffuseColor.rgb*=mix(vec3(1.),vColor,step(.9,vM.y));
@@ -62,8 +66,8 @@ const pathD=(x,z)=>{let d=99;for(const p of PATHS)d=Math.min(d,segD(x,z,p[0],p[1
     s2[k]=255*smooth(1.6,-.6,pathD(x,z));s2[k+1]=BR[(z|0)*MS+(x|0)]?255:0;s2[k+2]=255*smooth(9.5,7.5,Math.min(dist({x,z},FOUNT[0]),dist({x,z},FOUNT[1])));s2[k+3]=255}
   U.uSplat.value=mkTex(s,N,{clamp:1});U.uSplat2.value=mkTex(s2,N,{clamp:1});
   // 벽마다 덩어리로 나눠 화면 밖은 그리지 않는다
-  const gt=k=>{const t=new THREE.Texture(ART.im[k]);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=8;t.needsUpdate=true;return{value:t}};
-  const C=8,cs=n/C;const mat=wm(new THREE.MeshStandardMaterial({roughness:1,metalness:0,envMapIntensity:.4}),{key:'ground',own:{uTP:gt('gpave'),uTG:gt('ggrass'),uTR:gt('grock')},fdecl:'uniform sampler2D uSplat,uSplat2,uTP,uTG,uTR;vec3 gN;float gR;',
+  const gt=k=>{const t=new THREE.Texture(ART.im[k]);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=2;t.needsUpdate=true;return{value:t}};
+  const C=8,cs=n/C;const mat=wm(new THREE.MeshLambertMaterial({}),{key:'ground',own:{uTP:gt('gpave'),uTG:gt('ggrass'),uTR:gt('grock')},fdecl:'uniform sampler2D uSplat,uSplat2,uTP,uTG,uTR;vec3 gN;float gR;',
     frag:f=>f.replace('#include <color_fragment>',`
     {vec2 w=vWP.xz;vec4 sp=texture2D(uSplat,w/120.),sq=texture2D(uSplat2,w/120.);vec4 n1=texture2D(uNoise,w/31.),n2=texture2D(uNoise,w/7.3),n3=texture2D(uNoise,w/2.9);
      float side=smoothstep(-9.,9.,w.x-w.y+(n1.r-.5)*16.);
@@ -93,9 +97,9 @@ const pathD=(x,z)=>{let d=99;for(const p of PATHS)d=Math.min(d,segD(x,z,p[0],p[1
      float rv2=sp.b;vec3 rk=texture2D(uTR,w/5.).rgb;vec3 bed=mix(vec3(.30,.27,.19),vec3(.52,.47,.34),dv);c=mix(c,bed,smoothstep(.06,.4,rv2+(h-.5)*.16)*(1.-bs));c*=1.-.14*smoothstep(.02,.2,rv2)*(1.-smoothstep(.2,.5,rv2));
      // 벼랑
      vec3 fn=normalize(cross(dFdx(vWP),dFdy(vWP)));float sl=1.-smoothstep(.55,.82,abs(fn.y)+(n3.g-.5)*.2);vec3 rx=texture2D(uTR,vec2(w.y,vWP.y)/5.).rgb,rz=texture2D(uTR,vec2(w.x,vWP.y)/5.).rgb;rk=mix(rz,rx,step(abs(fn.z),abs(fn.x)));rk=rk*rk*1.35*mix(vec3(1.0,1.04,1.1),vec3(1.14,.95,.82),side);
-     float up=smoothstep(-.2,.9,wl);c=mix(c,rk,up*sl);c=mix(c,c*.9,up*(1.-sl));c*=1.-.26*smoothstep(-2.0,.15,wl)*(1.-up);
+     float up=smoothstep(-.2,.9,wl);c=mix(c,rk,up*sl);c=mix(c,c*.9,up*(1.-sl));c*=1.-.40*smoothstep(-1.9,.1,wl)*(1.-up);c*=mix(vec3(.83,.88,.98),vec3(1.06,1.04,1.),smoothstep(.40,.56,texture2D(uNoise,w/88.+uTime*vec2(.0026,.0015)).r));
      c=mix(c,c*vec3(.62,.74,.55),sq.g*.7);
-     diffuseColor.rgb=c;gR=mix(.95,.62,max(bs,stone)*smoothstep(.3,.6,ph));
+     diffuseColor.rgb=c*1.42;gR=mix(.95,.62,max(bs,stone)*smoothstep(.3,.6,ph));
      vec2 e=vec2(.05,0.);float s0=texture2D(uNoise,w/2.9).g,sx=texture2D(uNoise,(w+e.xy)/2.9).g,sz=texture2D(uNoise,(w+e.yx)/2.9).g;gN=vec3(s0-sx,0.,s0-sz)*(.5+up*1.2)*(1.-.7*max(bs,stone));}`)
      .replace('#include <normal_fragment_maps>','normal=normalize(normal+(viewMatrix*vec4(gN,0.)).xyz);').replace('#include <roughnessmap_fragment>','float roughnessFactor=gR;')});
   for(let cj=0;cj<C;cj++)for(let ci2=0;ci2<C;ci2++){const id=[];for(let j=cj*cs;j<(cj+1)*cs;j++)for(let i=ci2*cs;i<(ci2+1)*cs;i++){const k=(j*n+i)*6;for(let a=0;a<6;a++)id.push(idx[k+a])}
@@ -105,16 +109,26 @@ const pathD=(x,z)=>{let d=99;for(const p of PATHS)d=Math.min(d,segD(x,z,p[0],p[1
   const wg=new THREE.PlaneGeometry(MS,MS);wg.rotateX(-PI/2);wg.translate(60,-.2,60);
   const wmw=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:U,vertexShader:'varying vec3 vWP;void main(){vWP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec3 vWP;uniform float uTime;uniform sampler2D uNoise,uSplat;uniform vec3 uSun;${GFOG}
-    void main(){vec2 w=vWP.xz;vec4 sp=texture2D(uSplat,w/120.);float d=sp.b*(1.-sp.g);if(d<.06)discard;float T=uTime;vec2 f=vec2(.03,.03)*T;
-     vec2 q=w/13.+f*.6,r=w/7.-f*.5;float e=.02;float a0=texture2D(uNoise,q).r+texture2D(uNoise,r).r;vec2 gr=vec2(texture2D(uNoise,q+vec2(e,0.)).r+texture2D(uNoise,r+vec2(e,0.)).r-a0,texture2D(uNoise,q+vec2(0.,e)).r+texture2D(uNoise,r+vec2(0.,e)).r-a0);
-     vec3 n=normalize(vec3(-gr.x*1.5,1.,-gr.y*1.5)),v=normalize(cameraPosition-vWP);float fr=pow(1.-max(dot(n,v),0.),4.);
-     vec3 col=mix(vec3(.20,.62,.60),vec3(.045,.30,.42),smoothstep(.12,.85,d));col=mix(col,vec3(.025,.20,.34),smoothstep(.7,1.,d)*.6);
-     // 물속에 어른거리는 빛그물
-     vec2 k=w*.62+gr*3.;float c1=abs(texture2D(uNoise,k/6.+f).g-.5),c2=abs(texture2D(uNoise,k/6.3-f*1.2+.4).g-.5);col+=vec3(.16,.30,.26)*smoothstep(.075,.0,c1+c2*.6)*(1.-smoothstep(.4,1.,d)*.7);
-     col=mix(col,vec3(.62,.80,.92),clamp(fr*.8+.06,0.,.6));float s=pow(max(dot(reflect(-uSun,n),v),0.),140.);col+=vec3(1.,.95,.82)*s*.7;
-     // 물가: 부드러운 거품 두 줄
-     float wv=d+(a0-1.)*.10+.018*sin(T*1.1+a0*9.);float fo=smoothstep(.22,.15,wv)+.45*smoothstep(.035,.0,abs(wv-.31-.03*sin(T*.7)));col=mix(col,vec3(.90,.97,.97),clamp(fo,0.,1.)*.75);
-     float al=smoothstep(.06,.15,d)*mix(.50,.90,smoothstep(.15,.8,d));gl_FragColor=vec4(fow(col,vWP),max(al,smoothstep(.06,.13,d)*clamp(fo,0.,1.)*.7));}`});
+    void main(){vec2 w=vWP.xz;vec4 sp=texture2D(uSplat,w/120.);float d=sp.b*(1.-sp.g);if(d<.05)discard;float T=uTime;
+     // 강은 대각선으로 흐른다: l=흐르는 방향, a=가로 방향
+     vec2 W=vec2(w.x+w.y,w.y-w.x)*.7071;float bend=texture2D(uNoise,w/46.).r-.5;W.y+=bend*5.;
+     float sl=1.-.45*smoothstep(.75,.2,d);vec2 q1=vec2(W.x/19.-T*.030*sl,W.y/8.),q2=vec2(W.x/10.-T*.052*sl,W.y/5.2+.37),q3=w/3.1+vec2(T*.03,-T*.022);float e=.012;
+     #define HT(o) (texture2D(uNoise,q1+o).r*.9+texture2D(uNoise,q2+o*1.6).g*.55)
+     float h0=HT(vec2(0.));vec2 gr=vec2(HT(vec2(e,0.))-h0,HT(vec2(0.,e))-h0);vec2 fine=vec2(texture2D(uNoise,q3+vec2(.02,0.)).b-texture2D(uNoise,q3).b,texture2D(uNoise,q3+vec2(0.,.02)).b-texture2D(uNoise,q3).b);
+     vec2 gw=vec2(gr.x-gr.y,gr.x+gr.y)*.7071;vec3 n=normalize(vec3(-gw.x*2.6-fine.x*1.1,1.,-gw.y*2.6-fine.y*1.1)),v=normalize(cameraPosition-vWP);
+     // 깊이에 따른 물빛
+     vec3 sh=vec3(.16,.56,.50),md=vec3(.035,.30,.36),dp=vec3(.012,.125,.215);vec3 col=mix(sh,md,smoothstep(.10,.55,d));col=mix(col,dp,smoothstep(.50,1.,d+(h0-.72)*.35));col*=.86+.45*smoothstep(.45,1.05,h0);
+     // 얕은 곳의 빛그물
+     vec2 k=w*.17+gw*1.2;float c1=abs(texture2D(uNoise,k+T*.012).g-.5),c2=abs(texture2D(uNoise,k*1.13-T*.015+.4).g-.5);col+=vec3(.30,.46,.34)*smoothstep(.07,.0,c1+c2*.65)*(1.-smoothstep(.25,.85,d))*.9;
+     // 하늘이 비친다
+     vec3 r=reflect(-v,n);float fr=.05+.95*pow(1.-max(dot(n,v),0.),4.);vec2 cq=r.xz/(r.y+.35)*.9+w*.012;float cl=smoothstep(.42,.70,texture2D(uNoise,cq*.35+T*.003).r);vec3 sky=mix(vec3(.17,.36,.62),vec3(.95,.93,.90),cl*.8);col=mix(col,sky,clamp(fr*1.35+cl*.10,0.,.62));
+     // 물살 결: 흐르는 쪽으로 길게 늘어진 흰 줄
+     float s1=texture2D(uNoise,vec2(W.x/24.-T*.034*sl,W.y/2.7)).g,s2=texture2D(uNoise,vec2(W.x/13.-T*.06*sl,W.y/1.6+.3)).b;float st=smoothstep(.62,.86,s1*.62+s2*.46);col=mix(col,vec3(.50,.80,.86),st*.40*smoothstep(.2,.6,d));
+     // 햇살 반짝임
+     float sp2=pow(max(dot(reflect(-uSun,n),v),0.),70.);float tw=texture2D(uNoise,w/1.3+vec2(T*.05,-T*.04)).b*texture2D(uNoise,w/1.9-vec2(T*.04,T*.05)).b;col+=vec3(1.,.95,.80)*(sp2*.55+smoothstep(.47,.60,tw)*1.2*(.12+sp2*2.));
+     // 물가 거품: 안쪽 띠 하나, 밀려오는 띠 하나, 사이사이 끊김
+     float fn=texture2D(uNoise,w/2.3+vec2(T*.02)).g,fb=texture2D(uNoise,w/.9-vec2(T*.03)).b;float wv=d+(fn-.5)*.16;float fo=smoothstep(.20,.13,wv);float pz=fract(T*.16+bend);float bd=.16+.20*(1.-pz);fo=max(fo,smoothstep(.030,.0,abs(wv-bd))*smoothstep(0.,.25,pz)*smoothstep(1.,.6,pz)*.8);fo*=smoothstep(.22,.55,fb+.25*smoothstep(.3,.1,wv));col=mix(col,vec3(.93,.99,.98),clamp(fo,0.,1.)*.85);
+     float al=smoothstep(.05,.16,d)*mix(.42,.95,smoothstep(.12,.62,d));gl_FragColor=vec4(fow(col,vWP),max(al,smoothstep(.05,.11,d)*clamp(fo,0.,1.)*.85));}`});
   const wm2=new THREE.Mesh(wg,wmw);wm2.renderOrder=1;World.grp.add(wm2)})();
 // ---- 식물·바위 (덩어리별 인스턴스) ----
 const CK=10;
@@ -154,7 +168,7 @@ const laneAll=(x,z)=>Math.min(laneD(x,z,'top'),laneD(x,z,'mid'),laneD(x,z,'bot')
   const by={};for(const o of L)(by[o.k]=by[o.k]||[]).push(o);for(const k in by){if(PLANT[k]){scatter(by[k].map(o=>({...o,v:0})),[PLANT[k]()],leafMat);continue}const A=envArt(k);scatter(by[k].map(o=>({...o,v:0})),[A.g],A.m)}
   // 풀 · 수풀 · 꽃
   const blade=(n,h,w,sp,seed)=>{const q=mulberry(seed),P=[],N=[],C=[];for(let i=0;i<n;i++){const a=q()*TAU,d=Math.sqrt(q())*sp,x=Math.cos(a)*d,z=Math.sin(a)*d,H=h*(.65+q()*.6),b=q()*TAU,lx=Math.cos(b)*H*.34,lz=Math.sin(b)*H*.34,wx=Math.cos(b+1.57)*w,wz=Math.sin(b+1.57)*w;const v=[[x-wx,0,z-wz],[x+wx,0,z+wz],[x+lx*.45-wx*.75,H*.6,z+lz*.45-wz*.75],[x+lx*.45+wx*.75,H*.6,z+lz*.45+wz*.75],[x+lx,H,z+lz]];for(const t of[[0,1,2],[2,1,3],[2,3,4]])for(const k of t){P.push(...v[k]);N.push(0,1,0);const s=k<2?.62:k<4?.92:1.25;C.push(s,s,s)}}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(C),3));return g};
-  const gm=wm(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1,envMapIntensity:.3}),{key:'grass',vert:`{float k=transformed.y*transformed.y;
+  const gm=wm(new THREE.MeshLambertMaterial({color:new THREE.Color(1.35,1.35,1.35),vertexColors:true,side:THREE.DoubleSide}),{key:'grass',vert:`{float k=transformed.y*transformed.y;
 #ifdef USE_INSTANCING
 float ph=instanceMatrix[3].x*.6+instanceMatrix[3].z*.4;
 #else
@@ -163,10 +177,19 @@ float ph=0.;
 transformed.x+=sin(uTime*1.7+ph)*.16*k;transformed.z+=cos(uTime*1.3+ph)*.1*k;}`,frag:f=>f.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);')});
   const sh=[],gr=[],cA=hexL('#7fb352'),cB=hexL('#c8a452');for(let z=6;z<MS-6;z+=.8)for(let x=6;x<MS-6;x+=.8){const X=x+r()*.8,Z=z+r()*.8,d=openD(X,Z);if(d>.25||r()<.16)continue;const ld=Math.min(laneD(X,Z,'top'),laneD(X,Z,'mid'),laneD(X,Z,'bot'));if(ld<3.4||baseD(X,Z)<1||riverDepth(X,Z)>.05||pathD(X,Z)<.1&&r()<.8)continue;gr.push({v:0,x:X,y:groundY(X,Z),z:Z,s:.75+r()*.6,ry:r()*TAU,c:cA.clone().lerp(cB,sat(smooth(-8,8,X-Z)+(r()-.5)*.3)).multiplyScalar(.85+r()*.3)})}
   scatter(gr,[blade(13,.27,.034,.56,3)],gm,false);
+  {const tf=[],tfl=[],M=new THREE.Matrix4,V=new V3;for(const k in by){if(!/cliff|nwall/.test(k))continue;const cl=/cliff/.test(k),d=artGeo(k),P=d.geo.attributes.position,N=d.geo.attributes.normal,top=[];d.geo.computeBoundingBox();const H=d.geo.boundingBox.max.y;for(let i=0;i<P.count;i++)if(N.getY(i)>.80&&P.getY(i)>H*(cl?.62:.8))top.push(i);if(!top.length)continue;
+    for(const o of by[k]){M.copy(TX(o.x,o.y,o.z,0,o.ry||0,0,o.s*(o.sx||1),o.s*(o.sy||1),o.s));const n=cl?9:2;for(let i=0;i<n;i++){V.fromBufferAttribute(P,top[r()*top.length|0]).applyMatrix4(M);const side=smooth(-6,6,V.x-V.z+(r()-.5)*4);tf.push({v:0,x:V.x,y:V.y-.03,z:V.z,s:(cl?.8:.55)+r()*.55,sy:.8+r()*.5,ry:r()*TAU,c:hexL('#86b94e').lerp(hexL('#cda648'),side).multiplyScalar(.78+r()*.42)});if(cl&&r()<.05)tfl.push({v:0,x:V.x,y:V.y-.02,z:V.z,s:.8+r()*.5,ry:r()*TAU,c:hexL(pick2(side>.5?['#ffb04a','#ff7a5a','#ffe08a']:['#ffffff','#ffd0ec','#fff0a0','#a8d4ff'],r))})}}}
+   scatter(tf,[blade(9,.34,.036,.42,5)],gm,false);World.tfl=tfl}
   for(const b of BRUSH)for(let i=0;i<b[2]*b[3]*15;i++){const u=(r()*2-1)*b[2],v=(r()*2-1)*b[3],c=Math.cos(b[4]),s=Math.sin(b[4]),X=b[0]+u*c-v*s,Z=b[1]+u*s+v*c;if(isWall(X,Z))continue;sh.push({v:0,x:X,y:groundY(X,Z),z:Z,s:.9+r()*.4,ry:r()*TAU,c:hexL(X-Z>0?'#c9a24e':'#69a052').multiplyScalar(.58+r()*.24)})}
   World.last=[];scatter(sh,[blade(9,1.2,.075,.4,8)],gm,false);World.brush=World.last;
   const fl=[],fg=(()=>{const b=new GB();for(let i=0;i<5;i++){const a=i*1.3,x=Math.cos(a)*.16*(i?1:0),z=Math.sin(a)*.16*(i?1:0);b.add(gSph(),TX(x,.2+i*.02,z,0,0,0,.05,.035,.05),'#ffffff',{e:.12,r:.8});b.add(gCyl(.01,.01,4),TX(x,.1,z,0,0,0,1,.2,1),'#5a8a3a',{})}return b.geo()})();
-  for(let i=0;i<620;i++){const X=r()*MS,Z=r()*MS,d=openD(X,Z);if(d>.1||d<-2.2||baseD(X,Z)<1||riverDepth(X,Z)>.02)continue;fl.push({v:0,x:X,y:groundY(X,Z),z:Z,s:.8+r()*.7,ry:r()*TAU,c:hexL(X>Z?pick2(['#ffb04a','#ff6a5a','#ffe08a'],r):pick2(['#9fd0ff','#e6b0ff','#fff0b0'],r))})}scatter(fl,[fg],partMat(),false)})();
+  for(let i=0;i<620;i++){const X=r()*MS,Z=r()*MS,d=openD(X,Z);if(d>.1||d<-2.2||baseD(X,Z)<1||riverDepth(X,Z)>.02)continue;fl.push({v:0,x:X,y:groundY(X,Z),z:Z,s:.8+r()*.7,ry:r()*TAU,c:hexL(X>Z?pick2(['#ffb04a','#ff6a5a','#ffe08a'],r):pick2(['#9fd0ff','#e6b0ff','#fff0b0'],r))})}scatter(fl.concat(World.tfl),[fg],partMat(),false);
+  // 물가: 조약돌, 갈대, 수련 잎
+  const st=[],rd=[],ly=[];for(let i=0;i<9000;i++){const X=r()*MS,Z=r()*MS,d=riverDepth(X,Z);if(d<.02||baseD(X,Z)<1||isWall(X,Z))continue;const ln=laneAll(X,Z);if(d<.34&&r()<.34)st.push({v:r()*3|0,x:X,y:groundY(X,Z)-.02,z:Z,s:.10+r()*r()*.34,sy:.6+r()*.3,ry:r()*TAU,c:hexL(pick2(['#b4aa98','#8f948f','#9c8f7c','#c8bfae'],r))});
+    else if(d>.05&&d<.28&&ln>6&&r()<.5)for(let q=0;q<3;q++)rd.push({v:0,x:X+(r()-.5)*.7,y:groundY(X,Z)-.05,z:Z+(r()-.5)*.7,s:.65+r()*.5,sy:1+r()*.4,ry:r()*TAU,c:hexL(X-Z>6?'#b89a52':'#7da85a').multiplyScalar(.6+r()*.3)});
+    else if(d>.45&&ln>7&&vnoise(X*.22,Z*.22)>.60&&r()<.75)ly.push({v:r()<.22?1:0,x:X,y:-.17,z:Z,s:.22+r()*.26,ry:r()*TAU,c:hexL(pick2(['#3f7a3c','#4f8a3e','#356b44'],r)).multiplyScalar(.8+r()*.35)})}
+  const pb=[3,7,12].map(q=>{const b=new GB();b.add(blob(1,1,.5,q,.8),TX(0,.25,0),'#ffffff',{r:.75});return b.geo()});scatter(st,pb,partMat(),false);scatter(rd,[blade(7,1.05,.05,.26,11)],gm,false);
+  const pad=fl=>{const b=new GB(),sh=new THREE.Shape;sh.moveTo(0,0);sh.absarc(0,0,1,.25,TAU-.1,false);const G=new THREE.ShapeGeometry(sh,14).rotateX(-PI/2);b.add(G,TX(0,0,0),'#8a9a70',{r:.6});b.add(G,TX(.02,.012,0,0,0,0,.88,1,.88),'#e4f0c8',{r:.5});b.add(G,TX(.03,.022,0,0,0,0,.55,1,.55),'#b4cc94',{r:.5});for(let i=1;i<9;i++){const a=.25+i*.66;b.add(gSph(),TX(Math.cos(a)*.46,.02,Math.sin(a)*-.46,0,a,0,.42,.015,.018),'#f4ffd8',{r:.5})}if(fl)for(let k=0;k<2;k++)for(let i=0;i<7;i++){const a=i/7*TAU+k*.4;b.add(gSph(),TX(Math.cos(a)*(.24-k*.1),.16+k*.12,Math.sin(a)*(.24-k*.1),Math.sin(a)*.6,0,-Math.cos(a)*.6,.12,.24,.12),'#ffd0e6',{e:.25,r:.6})}return b.geo()};scatter(ly,[pad(0),pad(1)],partMat(),false)})();
 // ---- 구조물 ----
 const gCrys=(()=>{const b=new GB();const g=new THREE.CylinderGeometry(0,.5,1,6,1);b.add(g,TX(0,.5,0),'#ffffff',{e:1});b.add(g,TX(0,-.32,0,PI,0,0,1,.65,1),'#ffffff',{e:1});return b.geo()})();
 const crysMat=t=>wm(new THREE.MeshStandardMaterial({color:hexL(TC[t]),emissive:hexL(TC[t]),emissiveIntensity:1.5,roughness:.15,metalness:.1,flatShading:true}),{key:'crys'});
