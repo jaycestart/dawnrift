@@ -1,0 +1,4 @@
+// 화면 장식 모아 보기: 설정 · 조작법 · 점수판 · 결과
+export default async({ev,shot,wait})=>{await ev(`document.querySelector('[data-a=how]').click()`);await wait(200);await shot('u_how');await ev(`document.querySelector('[data-a=close]').click();__dr.G.start({ch:'lumi'});__dr.G.hold=true;__dr.run(700,1);__dr.shot();document.querySelector('#hud').style.display=''`);
+ await ev(`__dr.UI.pause()`);await wait(200);await shot('u_pause');await ev(`__dr.UI.resume();dispatchEvent(new KeyboardEvent('keydown',{code:'Tab',key:'Tab',bubbles:true}));document.dispatchEvent(new KeyboardEvent('keydown',{code:'Tab',key:'Tab',bubbles:true}))`);await wait(400);await ev(`document.querySelector('#board').classList.add('on')`);await shot('u_board');
+ await ev(`document.querySelector('#board').classList.remove('on');__dr.S.over={win:0,t:__dr.S.t};__dr.UI.end()`);await wait(300);await shot('u_end');console.log('err',await ev('__dr.G.err||0'))}

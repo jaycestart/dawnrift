@@ -1,0 +1,7 @@
+// 조준 표시·와드·상점·점수판·죽음·결과 화면
+export default async({ev,shot,wait})=>{await ev(`__dr.G.hold=true;__dr.G.start({ch:'igna'});__dr.run(45);(()=>{const S=__dr.S,me=__dr.ME;for(let i=0;i<9;i++)__dr.xp(me,900);me.al=[3,2,1,1];me.sp=1;me.x=me.px=50;me.z=me.pz=70;me.mp=600;__dr.gold(me,2600);__dr.CAM.x=__dr.CAM.tx=52;__dr.CAM.z=__dr.CAM.tz=70;__dr.CAM.d=__dr.CAM.td=20;__dr.G.all=true;document.querySelector('#ann').style.display='none';__dr.run(1.5,1);me.x=me.px=50;me.z=me.pz=70;const m=S.champs[1];m.x=m.px=53;m.z=m.pz=66})()`);
+ const ind=async(s,n)=>{await ev(`(()=>{const I=__dr.INP;I.mx=930;I.my=250;I.over=true;I.pend=${s};I.hov();I.tick(.016);__dr.HUDS.hurt=0;__dr.run(1/30,1);I.tick(.016);__dr.shot()})()`);await shot(n)};
+ await ind('{s:0}','i_dir');await ind('{s:3}','i_point');
+ await ev(`__dr.INP.cancel();__dr.HUDS.showBoard(true)`);await shot('board');await ev(`__dr.HUDS.showBoard(false);__dr.kill(__dr.ME,__dr.S.champs[7]);__dr.run(.6,1);for(let i=0;i<30;i++)__dr.draw(.03,50+i*.03);__dr.shot()`);await shot('dead');
+ await ev(`(()=>{const n=__dr.S.structs.find(s=>s.kind==='nexus'&&s.team===1);__dr.kill(n,__dr.S.champs[0]);__dr.UI.end()})()`);await wait(200);await shot('end');
+ await ev(`document.querySelector('[data-a=menu]').click();document.querySelector('[data-a=set]').click()`);await wait(200);await shot('set');await ev(`document.querySelector('[data-a=resume]').click();document.querySelector('[data-a=how]').click()`);await wait(200);await shot('how');console.log('err',await ev('__dr.G.err||0'))}

@@ -1,0 +1,1 @@
+export default async({ev,shot})=>{await ev('__dr.G.hold=true');await ev(`document.querySelector('[data-a=play]').click();document.querySelector('[data-ch=erin]').click();for(let i=0;i<60;i++)__dr.draw(.05,5+i*.05)`);await shot('erin')}

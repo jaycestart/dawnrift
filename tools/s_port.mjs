@@ -1,0 +1,3 @@
+// 초상화 열 장과 선택 화면
+export default async({ev,shot,wait})=>{await ev(`(()=>{const d=document.createElement('div');d.id='pp';d.style='position:fixed;inset:0;z-index:999;background:#222;display:grid;grid-template-columns:repeat(5,1fr);gap:6px';d.innerHTML=__dr.CHL.map(c=>'<img style="width:100%" src="'+__dr.PORT[c]+'">').join('');document.body.append(d)})()`);await wait(300);await shot('port');await ev(`document.querySelector('#pp').remove();document.querySelector('[data-a=play]').click()`);
+ for(const c of (process.env.CH||'erin,serena').split(',')){await ev(`document.querySelector('[data-ch=${c}]').click()`);await wait(2600);await shot('sel_'+c)}}

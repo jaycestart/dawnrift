@@ -1,0 +1,4 @@
+// 굽기 속도 재기: node tools/prof_art.mjs (에린)
+import A from '../art/c_adc.mjs';import {simplify} from '../art/simplify.mjs';import {unwrap,paintTex} from '../art/tex.mjs';import {Session} from 'inspector/promises';
+const q=A.erin(true),m=q.m;let r=m.bake({});r=simplify(r.V,r.I,26000,{ka:7});for(const v of r.V)v.ao=m.aoAt(v.p,v.n);const u=unwrap(r.V,r.I,1024,()=>1,m.parts);const S=new Session;S.connect();await S.post('Profiler.enable');await S.post('Profiler.start');const t=Date.now();paintTex(u,1024,m.shadeAt);console.log('paint',(Date.now()-t)/1e3);const{profile:P}=await S.post('Profiler.stop');
+const by={},dt=P.timeDeltas,id=new Map(P.nodes.map(n=>[n.id,n]));P.samples.forEach((s,i)=>{const n=id.get(s),k=n.callFrame.functionName+':'+n.callFrame.url.split('/').pop()+':'+n.callFrame.lineNumber;by[k]=(by[k]||0)+dt[i]/1e6});console.log(Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,14).map(a=>a[0]+' '+a[1].toFixed(1)).join('\n'))

@@ -1,0 +1,2 @@
+// 전체 소스를 한 덩어리로 문법 검사
+import fs from'fs';import{execSync}from'child_process';const f=import.meta.dirname+'/_all.js';fs.writeFileSync(f,'"use strict";'+fs.readdirSync('src').filter(f=>f.endsWith('.js')).sort().map(f=>fs.readFileSync('src/'+f,'utf8')).join('\n'));try{execSync('node --check "'+f+'"',{stdio:'pipe'});console.log('syntax ok')}catch(e){console.log(String(e.stderr).slice(0,900));process.exitCode=1}fs.unlinkSync(f);

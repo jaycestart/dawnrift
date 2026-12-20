@@ -1,0 +1,6 @@
+// 서피스 화면(1440×960, 배율 2)에서 실제 속도로 프레임 시간을 잰다
+export default async({ev,shot,wait,cmd})=>{await cmd('Emulation.setDeviceMetricsOverride',{width:1440,height:960,deviceScaleFactor:2,mobile:false});await wait(500);
+ const m=async n=>{const r=await ev(`new Promise(r=>{const a=[];let p=performance.now(),s=p;(function f(){const t=performance.now();a.push(t-p);p=t;if(t-s<6000)requestAnimationFrame(f);else{a.sort((x,y)=>x-y);r({fps:Math.round(a.length/6),p50:+a[a.length>>1].toFixed(1),p95:+a[a.length*.95|0].toFixed(1),max:+a[a.length-1].toFixed(0),scale:__dr.PP.scale,cv:document.querySelector('canvas').width+'x'+document.querySelector('canvas').height})}})()})`);console.log(n,JSON.stringify(r))};
+ await m('메뉴');await ev(`__dr.G.start({ch:'igna'})`);await m('시작');await m('시작2');
+ await ev(`__dr.G.hold=true;__dr.run(420);(()=>{const S=__dr.S;S.champs.forEach((u,i)=>{u.alive=true;u.hp=u.mhp;u.x=u.px=58+(i%5)*1.1+(u.team?4:-4);u.z=u.pz=60+(i%3)-(u.team?3:-3);u.ord=u.path=null})})();__dr.CAM.x=__dr.CAM.tx=60;__dr.CAM.z=__dr.CAM.tz=60;__dr.G.hold=false`);await m('한타');await shot('perf');await m('7분 라인');
+ console.log('err',await ev('__dr.G.err||0'),await ev(`(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e.UNMASKED_RENDERER_WEBGL)})()`))}

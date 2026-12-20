@@ -1,0 +1,5 @@
+// 조각 모델 확인: 전신 · 얼굴 · 뒤 (CH=이름,이름  P=0 이면 차렷)
+export default async({ev,shot,wait})=>{await ev('__dr.G.hold=true');await ev(`document.querySelector('[data-a=play]').click();document.querySelector('#select').style.display='none'`);
+ for(const c of (process.env.CH||'bron').split(',')){await ev(`__dr.MENU.set('${c}');for(let i=0;i<60;i++)__dr.draw(.05,5+i*.05)`);
+  const v=(d,h,y,r,t=14.28)=>ev(`(()=>{const M=__dr.MENU,g=M.m['${c}'].g;g.rotation.y=Math.PI*.75+${r};M.cam={d:${d},h:${h},s:0,y:${y}};M.to={...M.cam};__dr.draw(.0001,${t})})()`);
+  await v(4.6,1.25,1.0,.3);await shot('a_'+c+'0');const hy=await ev(`(()=>{const b=__dr.MENU.m['${c}'].bones[3];b.updateWorldMatrix(true,false);return b.matrixWorld.elements[13]-__dr.MENU.m['${c}'].g.position.y+.15})()`);await ev('__dr.cam.fov=13;__dr.cam.updateProjectionMatrix()');await v(3.1,hy+.06,hy,+(process.env.FR||.3));await shot('a_'+c+'1');await ev('__dr.cam.fov=36;__dr.cam.updateProjectionMatrix()');await v(4.6,1.5,1.0,2.7);await shot('a_'+c+'2')}}

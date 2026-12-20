@@ -1,0 +1,2 @@
+// 바탕화면 바로가기처럼 파일로 열었을 때 걸리는 시간
+export default async({ev,cmd,wait})=>{const t=Date.now();await cmd('Page.navigate',{url:new URL('../index.html',import.meta.url).href});for(let i=0;i<200;i++){await wait(100);if(await ev(`location.protocol==='file:'&&!!window.__dr&&!!document.querySelector('#menu.on')`))break}console.log('파일로 열기',((Date.now()-t)/1e3).toFixed(1)+'s',await ev(`document.querySelector('#menu button')?.innerText`))}
